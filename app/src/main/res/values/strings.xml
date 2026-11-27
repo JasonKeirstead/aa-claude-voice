@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude Voice</string>
+
+    <!-- Wake results, shown in the car (keep short; anything needing the phone says "when parked") -->
+    <string name="wake_idle_title">Talk to Claude</string>
+    <string name="wake_idle_detail">Tap to wake Claude, your phone\'s assistant.</string>
+    <string name="wake_waking_title">Waking Claude…</string>
+    <string name="wake_waking_detail">One moment.</string>
+    <string name="wake_sent_title">Sent to Claude</string>
+    <string name="wake_sent_detail">Speak when Claude is ready.</string>
+    <string name="wake_listening_title">Claude is listening</string>
+    <string name="wake_listening_detail">Speak now.</string>
+    <string name="wake_needs_unlock_title">Unlock your phone</string>
+    <string name="wake_needs_unlock_detail">Claude needs your phone unlocked. Unlock it when you\'re parked.</string>
+    <string name="wake_needs_permission_title">Setup needed</string>
+    <string name="wake_needs_permission_detail">Finish Claude Voice setup on your phone when you\'re parked.</string>
+    <string name="wake_not_assistant_title">Claude isn\'t your assistant</string>
+    <string name="wake_not_assistant_detail">Set Claude as your phone\'s assistant when you\'re parked.</string>
+    <string name="wake_not_installed_title">Claude isn\'t installed</string>
+    <string name="wake_not_installed_detail">Install the Claude app on your phone when you\'re parked.</string>
+    <string name="wake_failed_title">Couldn\'t start Claude</string>
+    <string name="wake_failed_detail">Try again, or check Claude Voice setup on your phone when you\'re parked.</string>
+    <string name="wake_ending_title">Ending Claude…</string>
+    <string name="wake_ending_detail">One moment.</string>
+    <string name="wake_ended_title">Claude stopped</string>
+    <string name="wake_ended_detail">Tap Talk to Claude to start again.</string>
+    <string name="wake_auto_ended_title">Claude stopped listening</string>
+    <string name="wake_auto_ended_detail">Claude was quiet for a while. Tap Talk to Claude to start again.</string>
+    <string name="wake_end_failed_title">Claude may still be listening</string>
+    <string name="wake_end_failed_detail">Try ending it again, or close Claude on your phone when you\'re parked.</string>
+    <string name="wake_end_needs_permission_detail">Ending Claude needs Claude Voice setup. Finish it on your phone when you\'re parked.</string>
+    <string name="wake_end_asked_title">Asked Claude to stop</string>
+    <string name="wake_end_asked_detail">If Claude keeps talking, tap End again when it finishes.</string>
+    <string name="wake_not_running_title">Claude isn\'t running</string>
+    <string name="wake_not_running_detail">Nothing to end. Tap Talk to Claude to start.</string>
+
+    <!-- Car screen -->
+    <string name="car_title">Claude</string>
+    <string name="car_talk">Talk to Claude</string>
+    <string name="car_open_app">Open Claude</string>
+    <string name="car_end">End</string>
+    <string name="car_check_phone">Opening Claude on your phone. Only look at your phone when it\'s safe.</string>
+    <string name="car_message">Tap Talk to wake Claude, your phone\'s assistant. It answers through your car. Tap End when you\'re done.</string>
+
+    <!-- Media entry -->
+    <string name="media_talk_title">Talk to Claude</string>
+    <string name="media_talk_subtitle">Wakes Claude on your phone</string>
+    <string name="media_open_setup">Open setup</string>
+    <string name="media_end">End Claude</string>
+    <string name="media_pause_to_end">Pause ends Claude.</string>
+    <string name="media_idle_play">Press play to wake Claude, your phone\'s assistant.</string>
+    <string name="media_idle_choose">Choose \"Talk to Claude\" to wake Claude, your phone\'s assistant.</string>
+
+    <!-- Phone setup -->
+    <string name="setup_intro">Adds Claude to Android Auto. Tapping it in the car wakes Claude, your phone\'s digital assistant, using the same system request as holding the power button where your phone allows it. Claude Voice never talks to Anthropic itself: the Claude app does all of that.</string>
+    <string name="setup_checklist_title">Checklist</string>
+    <string name="check_installed_title">Claude app</string>
+    <string name="check_installed_ok">Installed (version %1$s).</string>
+    <string name="check_installed_missing">Not installed.</string>
+    <string name="check_installed_action">Get Claude</string>
+    <string name="check_assistant_title">Claude is your digital assistant</string>
+    <string name="check_assistant_ok_session">Yes. Claude runs as an assistant overlay, which can also appear over the lock screen.</string>
+    <string name="check_assistant_ok_unknown">Yes. Android doesn\'t say whether Claude can show over the lock screen; test it below.</string>
+    <string name="check_assistant_ok_activity">Yes. Claude opens as its own screen when woken, so the phone must be unlocked.</string>
+    <string name="check_assistant_other">Your assistant is currently %1$s.</string>
+    <string name="check_assistant_none">No digital assistant is set.</string>
+    <string name="check_assistant_unknown">Android doesn\'t show this to apps on your phone. Check Settings → Apps → Default apps → Digital assistant app.</string>
+    <string name="check_assistant_action">Open default apps</string>
+    <string name="check_assistant_gemini_note">Note: Google says Gemini in Android Auto needs Gemini as your phone\'s assistant. With Claude as the assistant, \"Hey Google\" and Gemini may not work in the car.</string>
+    <string name="check_overlay_title">Allowed to wake and end Claude from the car</string>
+    <string name="check_overlay_ok">\"Display over other apps\" is on.</string>
+    <string name="check_overlay_missing">Turn on \"Display over other apps\" for Claude Voice. Android requires it before an app running in the background (as it is while you drive) can bring up another app, or close Claude when you\'re done.</string>
+    <string name="check_overlay_restricted">If the switch is greyed out: open App info, tap ⋮ (top right) → \"Allow restricted settings\", then come back and tap Allow. Android adds this step for apps installed from a file.</string>
+    <string name="check_overlay_action">Allow</string>
+    <string name="check_overlay_app_info">App info</string>
+    <string name="check_unlock_title">Phone stays unlocked in the car</string>
+    <string name="check_unlock_detail">If your phone is locked with a PIN, pattern or fingerprint, Claude can only start as an overlay assistant, or not at all. Extend Unlock (Smart Lock) with your car\'s Bluetooth as a trusted device keeps the phone unlocked while you drive.</string>
+    <string name="check_unlock_action">Lock screen settings</string>
+
+    <string name="method_title">How to wake Claude</string>
+    <string name="method_intro">Anthropic doesn\'t document how other apps can start Claude, so Claude Voice tries standard Android ways. Test them here and keep the one that makes Claude start listening.</string>
+    <string name="method_auto">Automatic</string>
+    <string name="method_auto_detail">Tries the available methods in order, starting with: %1$s.</string>
+    <string name="method_auto_none">Nothing available yet. Check the list above.</string>
+    <string name="method_available">Available on this phone.</string>
+    <string name="method_unavailable">Not available on this phone.</string>
+    <string name="method_failed">Didn\'t work in a test; automatic mode skips it.</string>
+    <string name="method_test_countdown">Waking Claude in %1$d…</string>
+    <string name="method_test_hint">After tapping, lock the screen or go to the home screen. That is what happens in the car: Claude Voice is in the background when you tap it.</string>
+    <string name="method_used">Method: %1$s</string>
+    <string name="method_did_it_work">Did Claude start listening?</string>
+    <string name="method_yes_keep">Yes, keep this</string>
+    <string name="method_no_next">No, skip it</string>
+    <string name="method_reset">Reset test results</string>
+    <string name="method_dismiss">OK</string>
+
+    <string name="end_title">Ending Claude</string>
+    <string name="end_intro">Claude keeps listening until it\'s stopped. In the car, tap End on the Claude screen, or press pause on the Claude Voice player (the steering-wheel button too, while Claude Voice is the car\'s media app). Claude Voice then closes Claude\'s assistant session and takes over the audio, which tells Claude to stop, and checks that Claude\'s microphone closed. The car\'s first pause doesn\'t take over the audio, because Android Auto also pauses when you switch music apps; if Claude is still listening, the next pause does.</string>
+    <string name="end_auto_title">End automatically when it goes quiet</string>
+    <string name="end_auto_detail">Counts from when Claude last spoke or started listening. Claude Voice can\'t hear you, so if you talk (or Claude thinks silently) for longer than this, Claude is ended mid-question: pick a longer time then. If Claude keeps its audio playing even in silence, this never triggers.</string>
+    <string name="end_auto_off">Off</string>
+    <string name="end_auto_seconds">%1$d s</string>
+    <string name="end_auto_minutes">%1$d min</string>
+    <string name="end_home">Go to the home screen when ending, so Claude\'s screen closes too</string>
+    <string name="end_resume_music">Resume music after ending, if it was playing when Claude woke. If Claude has a player of its own, Android may send \"play\" to Claude instead.</string>
+    <string name="end_test_countdown">Ending Claude in %1$d…</string>
+    <string name="end_test_hint">Tap the test, go to the home screen, then hold the power button to start Claude, and leave Claude\'s screen alone until the countdown ends. \"Claude isn\'t running\" means there was nothing to end: start Claude sooner and try again.</string>
+    <plurals name="end_test">
+        <item quantity="one">Test: end Claude in %1$d second</item>
+        <item quantity="other">Test: end Claude in %1$d seconds</item>
+    </plurals>
+
+    <string name="options_title">Options</string>
+    <string name="option_pause_music">Pause music before waking Claude</string>
+    <string name="option_play_button">Play button in the car also wakes Claude (Android Auto may press play by itself when you start the car)</string>
+
+    <string name="aa_title">In Android Auto</string>
+    <string name="aa_step_1">1. Turn on Android Auto developer mode: in Android Auto\'s settings, tap \"Version and permission info\" 10 times. Then in the ⋮ menu → Developer settings, turn on \"Unknown sources\".</string>
+    <string name="aa_step_2">2. In the car, open the app launcher and tap Claude Voice (it\'s listed with the media apps), then \"Talk to Claude\".</string>
+    <string name="aa_step_3">3. Untested: if Google\'s voice still works in your car, \"Hey Google, play Claude Voice\" may also wake Claude. With Claude as your phone\'s assistant, it may not.</string>
+    <string name="aa_step_4">4. Claude\'s voice comes through the car the same way other phone audio does. If it plays from the phone instead, that\'s decided by the Claude app, not by Claude Voice.</string>
+    <plurals name="method_test">
+        <item quantity="one">Test: wake Claude in %1$d second</item>
+        <item quantity="other">Test: wake Claude in %1$d seconds</item>
+    </plurals>
+</resources>

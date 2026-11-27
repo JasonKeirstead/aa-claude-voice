@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The media tile (works sideloaded) and the car screen (needs Google Play). -->
+<automotiveApp>
+    <uses name="media" />
+    <uses name="template" />
+</automotiveApp>

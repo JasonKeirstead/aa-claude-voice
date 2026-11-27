@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Lets the car entries bring up Claude while this app is in the background (an Android
+         background-activity-launch exemption). The user grants it on the setup screen. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Keeps the setup screen's test countdown running while you lock the phone (a few seconds). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Package visibility (Android 11+): see the Claude app and the intents it handles. -->
+    <queries>
+        <package android:name="com.anthropic.claude" />
+    </queries>
+
+    <application
+        android:name=".ClaudeAutoApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- Declares what Android Auto may show: the media entry and the car screen. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Invisible hand-off screen: shows over the lock screen, dismisses it when that needs no PIN,
+             wakes Claude. Not exported: only Claude Voice starts it with a method list. A rotation or
+             other configuration change must not restart it mid-attempt. -->
+        <activity
+            android:name=".assistant.WakeActivity"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender|assetsPaths"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ClaudeVoice.Invisible"
+            android:turnScreenOn="true" />
+
+        <!-- Invisible screen that ends a conversation with Claude: closes the assistant session and,
+             as the top app, takes audio focus. Shows over the lock screen; turns the screen on itself
+             when needed, since Android only lets a screen on top of an awake display take audio focus. -->
+        <activity
+            android:name=".assistant.EndActivity"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender|assetsPaths"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ClaudeVoice.Invisible" />
+
+        <!-- "Hey Google, play Claude Voice" voice searches. Callers can only ask for a wake; the
+             methods come from Claude Voice's own settings. In Android Auto, voice search reaches the
+             media session instead (ClaudeMediaService.onPlayFromSearch). -->
+        <activity-alias
+            android:name=".assistant.VoiceSearchEntry"
+            android:exported="true"
+            android:targetActivity=".assistant.WakeActivity">
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- "Claude Voice" in Android Auto's media section (works sideloaded). -->
+        <service
+            android:name=".media.ClaudeMediaService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <!-- Exported for the car host; ClaudeCarAppService's HostValidator decides who may bind. -->
+        <service
+            android:name=".car.ClaudeCarAppService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <!-- There is no "assistant" category for third-party car apps; IOT is the closest
+                     generic one. Fine for personal and internal-testing builds. -->
+                <category android:name="androidx.car.app.category.IOT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

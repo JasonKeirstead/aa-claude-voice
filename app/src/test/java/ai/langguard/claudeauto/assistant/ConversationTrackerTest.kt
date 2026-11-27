@@ -1,0 +1,102 @@
+package ai.langguard.claudeauto.assistant
+
+import ai.langguard.claudeauto.assistant.ConversationTracker.Event
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ConversationTrackerTest {
+    private val start = 1_000_000L
+
+    @Test
+    fun aQuietListeningClaudeIsEndedAfterTheLimit() {
+        val tracker = ConversationTracker(start, autoEndMs = 45_000)
+        assertEquals(Event.NONE, tracker.update(start + 2_000, recording = true, playing = false))
+        // Claude answers for a while; the quiet time starts again when it stops speaking.
+        assertEquals(Event.NONE, tracker.update(start + 20_000, recording = true, playing = true))
+        assertEquals(Event.NONE, tracker.update(start + 64_000, recording = true, playing = false))
+        assertEquals(Event.AUTO_END, tracker.update(start + 65_000, recording = true, playing = false))
+    }
+
+    @Test
+    fun theQuietTimeStartsWhenClaudeStartsListeningNotAtTheHandOff() {
+        val tracker = ConversationTracker(start, autoEndMs = 30_000)
+        // Claude takes a while to start up.
+        assertEquals(Event.NONE, tracker.update(start + 10_000, recording = false, playing = false))
+        assertEquals(Event.NONE, tracker.update(start + 12_000, recording = true, playing = false))
+        assertEquals(Event.NONE, tracker.update(start + 41_000, recording = true, playing = false))
+        assertEquals(Event.AUTO_END, tracker.update(start + 42_000, recording = true, playing = false))
+    }
+
+    @Test
+    fun aNewListeningTurnRestartsTheQuietTime() {
+        val tracker = ConversationTracker(start, autoEndMs = 30_000)
+        tracker.update(start + 1_000, recording = true, playing = false)
+        // Claude closes its microphone to think, then listens again for the next turn.
+        tracker.update(start + 20_000, recording = false, playing = false)
+        assertEquals(Event.NONE, tracker.update(start + 25_000, recording = true, playing = false))
+        assertEquals(Event.NONE, tracker.update(start + 54_000, recording = true, playing = false))
+        assertEquals(Event.AUTO_END, tracker.update(start + 55_000, recording = true, playing = false))
+    }
+
+    @Test
+    fun autoEndOffKeepsListening() {
+        val tracker = ConversationTracker(start, autoEndMs = 0)
+        assertEquals(Event.NONE, tracker.update(start + 10 * 60_000, recording = true, playing = false))
+    }
+
+    @Test
+    fun soundKeepsItGoingEvenWhenNothingIsRecording() {
+        val tracker = ConversationTracker(start, autoEndMs = 30_000)
+        assertEquals(Event.NONE, tracker.update(start + 60_000, recording = false, playing = true))
+        // Claude with its microphone off while it speaks must never be auto-ended.
+        assertEquals(Event.NONE, tracker.update(start + 70_000, recording = false, playing = false))
+    }
+
+    @Test
+    fun silenceWithNoMicrophoneMeansTheConversationIsOver() {
+        val tracker = ConversationTracker(start, autoEndMs = 0)
+        assertEquals(Event.NONE, tracker.update(start + 5_000, recording = true, playing = false))
+        assertEquals(Event.NONE, tracker.update(start + 34_000, recording = false, playing = false))
+        assertEquals(Event.OVER, tracker.update(start + 35_000, recording = false, playing = false))
+        assertFalse(tracker.active)
+    }
+
+    @Test
+    fun aConversationThatSeemedOverResumesWhenClaudeListensAgain() {
+        val tracker = ConversationTracker(start, autoEndMs = 30_000)
+        tracker.update(start + 1_000, recording = true, playing = false)
+        assertEquals(Event.OVER, tracker.update(start + 31_000, recording = false, playing = false))
+        assertEquals(Event.NONE, tracker.update(start + 60_000, recording = false, playing = false))
+        assertEquals(Event.RESUMED, tracker.update(start + 61_000, recording = true, playing = false))
+        assertTrue(tracker.active)
+        // The quiet time starts again from the resume, not from before.
+        assertEquals(Event.NONE, tracker.update(start + 90_000, recording = true, playing = false))
+        assertEquals(Event.AUTO_END, tracker.update(start + 91_000, recording = true, playing = false))
+    }
+
+    @Test
+    fun soundAloneDoesntReviveAConversationThatSeemedOver() {
+        val tracker = ConversationTracker(start, autoEndMs = 30_000)
+        assertEquals(Event.OVER, tracker.update(start + 30_000, recording = false, playing = false))
+        // A podcast or a navigation prompt, not necessarily Claude.
+        assertEquals(Event.NONE, tracker.update(start + 50_000, recording = false, playing = true))
+        assertFalse(tracker.active)
+    }
+
+    @Test
+    fun aConversationThatStaysOverIsLetGo() {
+        val tracker = ConversationTracker(start, autoEndMs = 0)
+        assertEquals(Event.OVER, tracker.update(start + ConversationTracker.OVER_AFTER_MS, recording = false, playing = false))
+        val overAt = start + ConversationTracker.OVER_AFTER_MS
+        assertEquals(Event.NONE, tracker.update(overAt + ConversationTracker.DORMANT_MS - 1, recording = false, playing = false))
+        assertEquals(Event.GONE, tracker.update(overAt + ConversationTracker.DORMANT_MS, recording = false, playing = false))
+    }
+
+    @Test
+    fun followingStopsAfterTheMaximum() {
+        val tracker = ConversationTracker(start, autoEndMs = 0)
+        assertEquals(Event.GONE, tracker.update(start + ConversationTracker.MAX_MS, recording = true, playing = true))
+    }
+}

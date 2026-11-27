@@ -1,0 +1,20 @@
+# Gradle / Android Studio
+.gradle/
+.kotlin/
+build/
+/app/build/
+/local.properties
+/.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+.DS_Store
+
+# Signing keys: never commit them
+*.jks
+*.keystore
+keystore.properties
+
+# Built APKs and source bundles (attach them to a release instead)
+/dist/
