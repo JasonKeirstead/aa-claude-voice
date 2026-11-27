@@ -10,12 +10,110 @@ Android Auto's voice button and "Hey Google" always go to Google's assistant, so
 
 | Entry | Where it shows up | Install |
 |---|---|---|
-| **Claude Voice** media tile | Android Auto's app launcher, with the media apps. Tap **Talk to Claude**. While Claude has the conversation, the player shows as playing: its ⏸ button (and the steering-wheel play/pause button) ends Claude. There's also an **End Claude** button. | Sideload the APK and turn on Android Auto's **Unknown sources** |
-| **Claude** car screen | Android Auto's app launcher: **Talk to Claude** and **End** buttons, plus **Open Claude** at the top, which works only while parked | From Google Play: an [Internal App Sharing](https://play.google.com/console/about/internalappsharing/) link is enough (no review). Android Auto doesn't load sideloaded car-screen apps. |
+| **Claude Voice** media tile | Android Auto's app launcher, with the media apps. Tap **Talk to Claude**. While Claude has the conversation, the player shows as playing: its ⏸ button (and the steering-wheel play/pause button) ends Claude. There's also an **End Claude** button. | Sideload the APK and turn on Android Auto's **Unknown sources** ([Install](#install)) |
+| **Claude** car screen | Android Auto's app launcher: **Talk to Claude** and **End** buttons, plus **Open Claude** at the top, which works only while parked | From Google Play: an [Internal App Sharing](https://play.google.com/console/about/internalappsharing/) link is enough (no review). Android Auto doesn't load sideloaded car-screen apps ([how](#optional-the-car-screen-version-google-play)). |
 
 By default the media tile's player screen has no ▶ button while Claude is idle, because Android Auto can press play by itself when you start the car. Turn on *Play button in the car also wakes Claude* in the app's options to get one that means "talk again".
 
 "Hey Google, play Claude Voice" might also work while Google's voice still works in your car, but see the Gemini caveat under Limitations. It's untested.
+
+## Install
+
+You need an Android phone (Android 10 or later) with the [Claude app](https://play.google.com/store/apps/details?id=com.anthropic.claude) and Android Auto, and a car (or head unit) with Android Auto.
+
+### 1. Get the APK
+
+Download `claude-voice-0.3.0.apk` from the [latest release](https://github.com/JasonKeirstead/aa-claude-voice/releases/latest), or build it yourself (see [Build](#build)).
+
+### 2. Install it on your phone
+
+**On the phone (simplest)**
+
+1. Open the release page in the phone's browser and tap `claude-voice-0.3.0.apk` to download it. Open it from the download notification or from **Files → Downloads**.
+2. If Android says *"For your security, your phone currently isn't allowed to install unknown apps from this source"*, tap **Settings**, turn on **Allow from this source**, go back and tap **Install**.
+3. Google Play Protect may say *"App scan recommended"* or *"Send app for security check"*, because it hasn't seen this app before. Choose **Scan app** (or **Send this time**), then install.
+
+On Samsung phones, if *Install unknown apps* is greyed out, turn off **Settings → Security and privacy → Auto Blocker** first. On Android 16 and later, Android won't allow installs from unknown sources during a call with a number that isn't in your contacts, or while **Advanced Protection** is on.
+
+**From a computer with adb**
+
+This also skips the "restricted settings" step in 3.
+
+1. On the phone, turn on Developer options: **Settings → About phone → Build number**, tap it 7 times (Samsung: **About phone → Software information → Build number**). Then turn on **Settings → System → Developer options → USB debugging**.
+2. Connect the phone by USB and tap **Allow** on *"Allow USB debugging?"*.
+3. Install [Android platform tools](https://developer.android.com/tools/releases/platform-tools) on the computer and run:
+   ```bash
+   adb install -r claude-voice-0.3.0.apk
+   ```
+
+**Updating, or "App not installed"**
+
+*"App not installed as package conflicts with an existing package"* (adb: `INSTALL_FAILED_UPDATE_INCOMPATIBLE`) means the copy already on the phone was signed with a different key: 0.2.0, a build from another computer, or a Google Play install. Uninstall Claude Voice (or run `adb uninstall ai.langguard.claudeauto`) and install again. You'll need to redo the permissions in step 3.
+
+### 3. Set it up on the phone
+
+Open **Claude Voice** and go down the checklist:
+
+- **Claude app**: installed.
+- **Claude is your digital assistant**: if not, tap **Open default apps** → **Digital assistant app** → **Claude**. Some phones don't reveal this setting to apps, in which case the row says so.
+- **Allowed to wake and end Claude from the car**: tap **Allow** and turn on **Display over other apps** for Claude Voice. Both waking and ending Claude need it.
+  On Android 15 and later, for an app installed from a file, the switch is blocked at first:
+  1. Tap the switch anyway. Android shows *"App was denied access"* (or *"Restricted setting"*). Tap **OK**. The next step's option only appears after you've seen this once.
+  2. Open **App info** (the button on the setup screen, or long-press the Claude Voice icon → **App info**), tap **⋮** (top right) → **Allow restricted settings**, and confirm with your PIN or fingerprint. Some Samsung phones show **Allow restricted settings** directly on the App info screen.
+  3. Go back and turn on **Display over other apps**.
+- **Phone stays unlocked in the car**: set up **Extend Unlock** (Smart Lock) with your car's Bluetooth as a trusted device, so the lock screen can be dismissed without a PIN while you drive.
+
+Then try the two tests on the same screen:
+
+- **How to wake Claude**: tap **Test: wake Claude in 10 seconds**, then lock the screen or go to the home screen. That copies the car, where Claude Voice is in the background when you tap. Answer **Did Claude start listening?**: "Yes, keep this" remembers the method, and "No, skip it" makes automatic mode skip it next time.
+- **Ending Claude**: tap **Test: end Claude in 20 seconds**, go to the home screen, hold the power button to start Claude, and leave Claude's screen alone until the countdown ends. The result says whether Claude's microphone closed. Pick the auto-end time here too (it only acts in the car).
+
+### 4. Turn on Android Auto's developer mode and "Unknown sources"
+
+Android Auto only shows media apps installed from Google Play unless you allow unknown sources. You only do this once.
+
+1. Open Android Auto's settings on the phone: **Settings → Connected devices → Connection preferences → Android Auto**. On Samsung: **Settings → Apps → Android Auto → Configure in Android Auto**. On any phone, you can also search Settings for "Android Auto".
+2. Scroll to the bottom, tap **Version** to expand it, then tap **Version and permission info** 10 times. Tap **OK** on *"Allow development settings?"*.
+3. Tap **⋮** (top right) → **Developer settings**.
+4. Turn on **Unknown sources** (near the bottom of the list).
+
+"Unknown sources" covers the media tile. It doesn't cover the car-screen version, which Android Auto only loads from Google Play (see [the car-screen version](#optional-the-car-screen-version-google-play)).
+
+### 5. Find it in the car
+
+1. Disconnect from the car and reconnect: unplug the cable, or for wireless Android Auto, exit Android Auto and connect again.
+2. Open the app launcher on the car's screen. **Claude Voice** is listed with the other apps.
+3. Tap **Claude Voice** → **Talk to Claude**.
+
+Not there?
+
+- On the phone, open Android Auto's settings → **Customize launcher**, make sure **Claude Voice** is checked, then reconnect.
+- On Samsung, Android may hide apps it put to sleep: open Claude Voice once on the phone, or exempt it from **Put unused apps to sleep** in the battery settings.
+- Still missing: check that **Unknown sources** is still on, then restart the car's infotainment system.
+
+Before your first drive, try a quick check while parked: connect to Android Auto, hold the power button to wake Claude, and ask something. Does the answer come out of the car speakers, and does Claude hear you with the phone in its mount? Where Claude's voice plays and which microphone it uses are up to the Claude app and Android Auto, not Claude Voice.
+
+### Optional: the car-screen version (Google Play)
+
+The **Claude** car screen, with **Talk to Claude** and **End** buttons and **Open Claude** when parked, is built with the Car App Library. In a real car, Android Auto only loads those apps when they come from Google Play, even with Unknown sources on. You don't need Play review for this:
+
+1. In [Play Console](https://play.google.com/console) (a Google Play developer account is required), create the app, add the **Android Auto** form factor (**Advanced settings → Form factors**), and upload the APK or bundle to [Internal App Sharing](https://support.google.com/googleplay/android-developer/answer/9844679) or an internal testing track.
+2. On the phone: **Play Store → profile → Settings → About**, tap **Play Store version** 7 times, then turn on **Internal app sharing**. Open the sharing link to install.
+
+Google re-signs Play installs, so uninstall the sideloaded copy first. Internal App Sharing links expire after 60 days.
+
+### Optional: try it without a car (Desktop Head Unit)
+
+Developers can run Android Auto in a window on a computer with Google's [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu). It shows the car-screen version too, even when sideloaded.
+
+1. Install **Android Auto Desktop Head Unit Emulator** in Android Studio's SDK Manager (**SDK Tools** tab), or run `sdkmanager "extras;google;auto"`.
+2. On the phone: turn on Android Auto's developer mode and **Unknown sources** (step 4), then **⋮ → Start head unit server**.
+3. Connect the phone by USB, keep it unlocked, and run:
+   ```bash
+   adb forward tcp:5277 tcp:5277
+   cd "$ANDROID_HOME/extras/google/auto" && ./desktop-head-unit
+   ```
+   With DHU 2.x you can use `./desktop-head-unit --usb` instead (no head unit server, no `adb forward`). Press **M** (or type `mic begin`) to talk.
 
 ## How a tap reaches Claude
 
@@ -92,26 +190,6 @@ Ending stops music only to bring it back: if music was playing when the end bega
 
 Pressing ⏸ on the media tile (or the steering-wheel play/pause button, while Claude Voice is the car's media app) ends Claude only while Claude has the conversation. Android Auto also pauses or stops apps on its own (switching to another media app, the car turning off), and those reach the same buttons. A second press right after an end is ignored, so it can't wake Claude again. The **End Claude** button always ends.
 
-## Setup (on the phone, once)
-
-1. Install the APK: build it (see Build below; it lands in `app/build/outputs/apk/release/app-release.apk`) or use a release build you were given. It installs over 0.2.0 if both are signed with the same key. If you used the earlier "Ask Claude" version, this replaces it and deletes the API key it stored.
-2. Open **Claude Voice** and go down the checklist:
-   - **Claude app** installed.
-   - **Claude is your digital assistant**. Some phones don't reveal this to apps, in which case the row says so.
-   - **Allowed to wake and end Claude from the car**: tap **Allow** and turn on *Display over other apps*. **End** needs this too. On Android 15 and later the switch is greyed out for apps installed from a file. Open **App info** → ⋮ → **Allow restricted settings** first, then come back and tap **Allow**.
-   - **Phone stays unlocked in the car**: set up **Extend Unlock** (Smart Lock) with your car's Bluetooth as a trusted device, so the lock screen can be dismissed without a PIN while you drive.
-3. Under **How to wake Claude**, tap **Test: wake Claude in 10 seconds**, then lock the screen or go to the home screen. That copies the car: Claude Voice is in the background when you tap. Answer **Did Claude start listening?** "Yes, keep this" remembers the method. "No, skip it" makes automatic mode skip it next time.
-4. Under **Ending Claude**, tap **Test: end Claude in 20 seconds**, go to the home screen, hold the power button to start Claude, and leave Claude's screen alone until the countdown ends. The result says whether Claude's microphone closed; "Claude isn't running" means there was nothing to end. Pick the auto-end time here too (it only acts in the car).
-5. In Android Auto: open its settings, tap **Version and permission info** 10 times to enable developer mode, then ⋮ → **Developer settings** → turn on **Unknown sources**.
-
-## Try this first (no code, while parked)
-
-Connect to Android Auto, hold the power button to wake Claude, and ask something. Check two things:
-- Does the answer come out of the car speakers?
-- Does Claude still hear you with the phone in its mount?
-
-Where Claude's voice plays and which microphone it uses are up to the Claude app and Android Auto, not Claude Voice. If this test works, Claude Voice just adds the missing button in the car.
-
 ## Limitations
 
 - **Gemini in the car:** Google says [Gemini in Android Auto needs Gemini set as your phone's digital assistant](https://support.google.com/gemini/answer/16735982). With Claude as your assistant, "Hey Google", the steering-wheel voice button and voice replies to messages may stop working in the car. You can switch back under Settings → Apps → Default apps.
@@ -121,6 +199,7 @@ Where Claude's voice plays and which microphone it uses are up to the Claude app
 - **Auto-end can't hear.** It only sees whether something is recording and whether anything is playing. If Claude keeps an audio stream playing even in silence, Claude Voice never sees "quiet", and auto-end never triggers. If you talk (or Claude thinks silently) for longer than the auto-end time without anything playing, Claude is ended mid-question. Pick a longer time or Off if that happens.
 - **The media tile shows as "playing" while Claude has the conversation**, so Android Auto offers a pause button for it, which can appear on the dashboard's media card too. It never plays audio itself.
 - **Following Claude is a guess from anonymized audio state.** Claude Voice assumes recordings that start after the hand-off are Claude's (Android shows each recording's session id, not its app). If another app starts recording at the same time, "Claude is listening" and "Claude stopped" can be wrong. When Claude Voice isn't following a conversation, End assumes any live recording is Claude's.
+- **Sideloading from 2027:** Google plans to require apps on certified Android phones to come from registered developers, worldwide from 2027. Unregistered apps will then install only through adb, or after a one-time "advanced flow" in Developer options. Installing with adb (step 2) keeps working. See [Android developer verification](https://developer.android.com/developer-verification).
 - **Play review:** the car-screen version uses the generic `IOT` category, because Android Auto has no category for assistants. That's fine for private installs but unlikely to pass Play review for a public release.
 - **Signing:** without your own key, release builds are signed with the local debug key, which is fine for sideloading on your own phone. To use your own key, set `releaseStoreFile`, `releaseStorePassword`, `releaseKeyAlias` and `releaseKeyPassword` in `local.properties`, or the `CLAUDE_VOICE_*` environment variables. Keep using the same key afterwards, because Android only installs updates signed with the same key.
 
@@ -135,7 +214,10 @@ Needs JDK 17+ and the Android SDK with platform 37.2 (`compileSdk` 37.2, `target
 ```bash
 ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk (~2 MB)
 ./gradlew testDebugUnitTest lint
+./gradlew installDebug      # build and install on a phone connected with adb
 ```
+
+With Android Studio (Rabbit 2 or newer, for Android Gradle plugin 9.5), open the folder that contains `settings.gradle.kts`, let it sync and install any SDK parts it asks for. Then choose **Build → Generate Bundle(s) / APK(s) → Generate APK(s)**; the APK lands in `app/build/outputs/apk/`. Android Studio's ▶ Run button builds a test-only APK that installs only through adb.
 
 | File | Role |
 |---|---|
