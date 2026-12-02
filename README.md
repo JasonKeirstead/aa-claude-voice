@@ -1,6 +1,6 @@
 # Claude Voice for Android Auto
 
-Puts **Claude** in Android Auto. Tap it in the car and it wakes Claude, your phone's digital assistant, through the same system request the power button uses where the phone allows it. You talk, and Claude answers. Tap **End** (or press pause) when you're done, or let Claude Voice end it once nobody has spoken for a while. Claude's voice mode otherwise keeps listening until someone taps Stop on the phone.
+Puts **Claude** in Android Auto. Tap it in the car and it wakes Claude, your phone's digital assistant, through the same system request the power button uses where the phone allows it. You talk, and Claude answers. Tap **End** (or ■ stop) when you're done, or let Claude Voice end it once nobody has spoken for a while. Claude's voice mode otherwise keeps listening until someone taps Stop on the phone.
 
 Android Auto's voice button and "Hey Google" always go to Google's assistant, so even with Claude set as your phone's assistant there's no way to reach it from the car. This app adds that missing button.
 
@@ -10,10 +10,19 @@ Android Auto's voice button and "Hey Google" always go to Google's assistant, so
 
 | Entry | Where it shows up | Install |
 |---|---|---|
-| **Claude Voice** media tile | Android Auto's app launcher, with the media apps. Tap **Talk to Claude**. While Claude has the conversation, the player shows as playing: its ⏸ button (and the steering-wheel play/pause button) ends Claude. There's also an **End Claude** button. | Sideload the APK and turn on Android Auto's **Unknown sources** ([Install](#install)) |
+| **Claude Voice** media tile | Android Auto's app launcher, with the media apps. Press ▶ (or choose **Talk to Claude**) to wake Claude. While Claude is awake the button is ■ stop, which ends Claude. The steering-wheel play/pause button does the same. | Sideload the APK and turn on Android Auto's **Unknown sources** ([Install](#install)) |
 | **Claude** car screen | Android Auto's app launcher: **Talk to Claude** and **End** buttons, plus **Open Claude** at the top, which works only while parked | From Google Play: an [Internal App Sharing](https://play.google.com/console/about/internalappsharing/) link is enough (no review). Android Auto doesn't load sideloaded car-screen apps ([how](#optional-the-car-screen-version-google-play)). |
 
-By default the media tile's player screen has no ▶ button while Claude is idle, because Android Auto can press play by itself when you start the car. Turn on *Play button in the car also wakes Claude* in the app's options to get one that means "talk again".
+The player's button follows Claude:
+
+| Claude is… | The player shows | Pressing it |
+|---|---|---|
+| not running | ▶ play | wakes Claude |
+| being woken, microphone not on yet | ■ stop, with a spinner | cancels the wake |
+| awake (listening or speaking) | ■ stop | ends Claude |
+| being ended | a spinner, no button | – |
+
+Android Auto can press play by itself when a drive starts (its *Start music automatically* setting), so a play in the first 5 seconds after the phone connects to the car is ignored. Steering-wheel presses less than 1.5 seconds apart count as one, so a double press can't wake Claude and end it again.
 
 "Hey Google, play Claude Voice" might also work while Google's voice still works in your car, but see the Gemini caveat under Limitations. It's untested.
 
@@ -83,7 +92,7 @@ Android Auto only shows media apps installed from Google Play unless you allow u
 
 1. Disconnect from the car and reconnect: unplug the cable, or for wireless Android Auto, exit Android Auto and connect again.
 2. Open the app launcher on the car's screen. **Claude Voice** is listed with the other apps.
-3. Tap **Claude Voice** → **Talk to Claude**.
+3. Tap **Claude Voice**, then press ▶ (or choose **Talk to Claude**). Once Claude is awake the button turns into ■ stop, which ends Claude.
 
 Not there?
 
@@ -149,11 +158,11 @@ phone-audio routing.
 
 Anthropic doesn't document how other apps can start Claude's voice, so the setup screen shows which of these your phone and Claude version support, lets you test them, and remembers the one that works. Opening the full Claude app is never automatic. It's only available as the car screen's parked-only **Open Claude** button.
 
-After the hand-off, Claude Voice follows the conversation using what Android shows every app: which microphone recordings are running (anonymized, but each has an audio session id) and whether anything is playing. A recording that wasn't there before the hand-off means Claude is listening. Thirty seconds with nothing recording or playing means the conversation is probably over, so the car goes back to "Talk to Claude". Claude Voice keeps watching for 3 more minutes in case Claude was only thinking quietly, and picks the conversation up again if Claude starts listening.
+After the hand-off, Claude Voice follows the conversation using what Android shows every app: which microphone recordings are running (anonymized, but each has an audio session id) and whether anything is playing. A recording that wasn't there before the hand-off means Claude is listening. Twelve seconds with nothing recording or playing means the conversation is probably over, so the player goes back to ▶. Claude Voice keeps watching for 3 more minutes in case Claude was only thinking quietly, and picks the conversation up again if Claude starts listening.
 
 ## How End stops Claude
 
-Claude's voice mode listens until its Stop button is tapped, and Anthropic offers no way for other apps to stop it. So **End** (or ⏸, or auto-end) uses only things Android offers every app:
+Claude's voice mode listens until its Stop button is tapped, and Anthropic offers no way for other apps to stop it. So **End** (or ■ on the player, or auto-end) uses only things Android offers every app:
 
 ```
 End in the car
@@ -164,9 +173,9 @@ End in the car
   │     2. takes audio focus for half a second (permanent AUDIOFOCUS_GAIN). Claude loses focus for good,
   │        which voice apps usually treat as "stop". Android only gives audio focus to the top app on an
   │        awake display, so for this step the end screen turns the phone's screen on.
-  │        Not on the car's first pause or stop: Android Auto also sends those by itself when you switch
+  │        Not on the player's first stop (or pause): Android Auto also sends those by itself when you switch
   │        to another media app, and that app's music would stop too. If Claude is still listening
-  │        afterwards, the car says so, and the next pause does take audio focus.
+  │        afterwards, the car says so, and the next stop does take audio focus.
   │     3. goes to the home screen, so Claude's own screen closes too (option, on by default)
   │
   └─ without the permission: only step 2, which Android 15 and later usually refuse to a background app
@@ -182,13 +191,13 @@ session, without taking audio focus or going home. It says "Claude stopped" if t
 
 **Auto-end** (setup screen, *Ending Claude*): Off, 30 s, **45 s** (default), 1 min or 2 min. Claude Voice ends Claude once Claude has been listening that long since it last spoke or started listening, with nothing playing: Claude finished answering and nobody spoke. Anything voice-like playing on the phone, including Claude speaking or a navigation prompt, restarts the count, and so does Claude opening its microphone for a new turn. Music doesn't count. Auto-end only acts while the phone is connected to Android Auto, so it never cuts you off when you use Claude on the phone.
 
-If an end doesn't stop Claude ("Claude may still be listening"), Claude Voice keeps following the conversation, so ⏸ in the car can try again, this time with audio focus. Auto-end doesn't retry.
+If an end doesn't stop Claude ("Claude may still be listening"), Claude Voice keeps following the conversation, so ■ on the player can try again, this time with audio focus. Auto-end doesn't retry.
 
 The other end options are **Go to the home screen when ending** (on by default) and **Resume music after ending** (off by default). The second resumes the music that was playing when Claude woke. With *Pause music before waking Claude* turned off, Claude Voice always resumes it: Claude paused it, and ending takes audio focus for good, so it would otherwise stay paused. Android sends "play" to the app that most recently played audio and has a media player, so if Claude has one, "play" could go to Claude.
 
 Ending stops music only to bring it back: if music was playing when the end began (by its content type), Claude Voice sends "play" once it lets go of the audio. Auto-end leaves the audio alone while music plays: that app has taken it from Claude already.
 
-Pressing ⏸ on the media tile (or the steering-wheel play/pause button, while Claude Voice is the car's media app) ends Claude only while Claude has the conversation. Android Auto also pauses or stops apps on its own (switching to another media app, the car turning off), and those reach the same buttons. A second press right after an end is ignored, so it can't wake Claude again. The **End Claude** button always ends.
+The steering-wheel play/pause button works while Claude Voice is the car's media app. Android Auto also pauses or stops apps on its own (switching to another media app, the car turning off); those only end Claude while it is being woken or is awake.
 
 ## Limitations
 
@@ -197,7 +206,7 @@ Pressing ⏸ on the media tile (or the steering-wheel play/pause button, while C
 - **"Power-button assist" uses a system call** (reached by reflection) that some phones may block. The other methods are standard Android calls.
 - **Whether Claude stops on End is up to Claude, and untested.** Closing the assistant session relies on Android not checking which app started it (`VoiceInteractionManagerServiceImpl.finishLocked` skips that check), which Google could change. Whether Claude's voice mode stops when it loses audio focus or goes to the background isn't documented. Claude Voice checks the microphone afterwards and says so in the car if Claude is still listening.
 - **Auto-end can't hear.** It only sees whether something is recording and whether anything is playing. If Claude keeps an audio stream playing even in silence, Claude Voice never sees "quiet", and auto-end never triggers. If you talk (or Claude thinks silently) for longer than the auto-end time without anything playing, Claude is ended mid-question. Pick a longer time or Off if that happens.
-- **The media tile shows as "playing" while Claude has the conversation**, so Android Auto offers a pause button for it, which can appear on the dashboard's media card too. It never plays audio itself.
+- **The media tile shows as "playing" while Claude is awake**, so Android Auto offers its stop button, which can appear on the dashboard's media card too. It never plays audio itself.
 - **Following Claude is a guess from anonymized audio state.** Claude Voice assumes recordings that start after the hand-off are Claude's (Android shows each recording's session id, not its app). If another app starts recording at the same time, "Claude is listening" and "Claude stopped" can be wrong. When Claude Voice isn't following a conversation, End assumes any live recording is Claude's.
 - **Sideloading from 2027:** Google plans to require apps on certified Android phones to come from registered developers, worldwide from 2027. Unregistered apps will then install only through adb, or after a one-time "advanced flow" in Developer options. Installing with adb (step 2) keeps working. See [Android developer verification](https://developer.android.com/developer-verification).
 - **Play review:** the car-screen version uses the generic `IOT` category, because Android Auto has no category for assistants. That's fine for private installs but unlikely to pass Play review for a public release.
@@ -205,7 +214,7 @@ Pressing ⏸ on the media tile (or the steering-wheel play/pause button, while C
 
 ## Security
 
-Only trusted callers can use the media tile: the system, preinstalled apps such as Android Auto and the Google app, and Android Auto verified by its signing certificate. Without that check, other apps could borrow Claude Voice's "Display over other apps" permission. The same check applies to every command, including pause, stop and End Claude. The car screen only accepts Android Auto as a host. The wake and end screens aren't exported. The voice-search entry ignores any method list a caller sends and uses your settings instead.
+Only trusted callers can use the media tile: the system, preinstalled apps such as Android Auto and the Google app, and Android Auto verified by its signing certificate. Without that check, other apps could borrow Claude Voice's "Display over other apps" permission. The same check applies to every command, including play and stop. The car screen only accepts Android Auto as a host. The wake and end screens aren't exported. The voice-search entry ignores any method list a caller sends and uses your settings instead.
 
 ## Build
 

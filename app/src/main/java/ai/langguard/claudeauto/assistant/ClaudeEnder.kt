@@ -33,9 +33,6 @@ object ClaudeEnder {
     /** Ignore repeats this close together (pause and stop from the car can both arrive). */
     private const val DEBOUNCE_MS = 2_000L
 
-    /** Car play/pause presses this soon after an end belong to it (a double press, a second try). */
-    private const val AFTERMATH_MS = 5_000L
-
     /** If the end screen hasn't done its part by then, do what's possible without it. */
     private const val SCREEN_TIMEOUT_MS = EndActivity.FOCUS_WAIT_MS + 1_500L
 
@@ -83,9 +80,6 @@ object ClaudeEnder {
     ) {
         var silenced = false
     }
-
-    /** An end began moments ago: car play/pause presses now are part of it, not a new request. */
-    fun endedRecently(): Boolean = lastEnd != 0L && SystemClock.elapsedRealtime() - lastEnd < AFTERMATH_MS
 
     /**
      * Ends the conversation. Safe to call from the background (the car entries). [auto]: ended by

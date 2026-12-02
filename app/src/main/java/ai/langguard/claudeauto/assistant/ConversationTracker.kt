@@ -74,8 +74,12 @@ class ConversationTracker(private val startedAt: Long, private val autoEndMs: Lo
     }
 
     companion object {
-        /** Long enough for Claude to start up, and for gaps while it thinks with the microphone off. */
-        const val OVER_AFTER_MS = 30_000L
+        /**
+         * Long enough for Claude to start up and for short gaps while it thinks with the microphone
+         * off, short enough that the car's player soon offers play again once Claude is gone. A
+         * longer quiet think is caught by [DORMANT_MS]: the conversation resumes when Claude listens.
+         */
+        const val OVER_AFTER_MS = 12_000L
 
         /** After it seems over, keep watching this long in case Claude was only thinking quietly. */
         const val DORMANT_MS = 3 * 60_000L

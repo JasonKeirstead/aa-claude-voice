@@ -400,7 +400,6 @@ private fun EndCard(settings: Settings) {
 private fun OptionsCard(settings: Settings) {
     Section(stringResource(R.string.options_title)) {
         Toggle(stringResource(R.string.option_pause_music), settings.pauseMusicFirst) { settings.pauseMusicFirst = it }
-        Toggle(stringResource(R.string.option_play_button), settings.playButtonWakes) { settings.playButtonWakes = it }
     }
 }
 

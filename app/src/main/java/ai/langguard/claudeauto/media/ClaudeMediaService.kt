@@ -1,7 +1,7 @@
 package ai.langguard.claudeauto.media
 
-import ai.langguard.claudeauto.ClaudeAutoApp
 import ai.langguard.claudeauto.R
+import ai.langguard.claudeauto.assistant.CarState
 import ai.langguard.claudeauto.assistant.ClaudeAssistant
 import ai.langguard.claudeauto.assistant.ClaudeEnder
 import ai.langguard.claudeauto.assistant.ClaudeSession
@@ -36,10 +36,9 @@ import kotlinx.coroutines.launch
  * "Claude Voice" in Android Auto's app launcher, presented as a media app because Android Auto's
  * "Unknown sources" setting lets sideloaded media apps run (template apps need Google Play).
  *
- * It never plays audio. Tapping "Talk to Claude" wakes Claude on the phone; Claude's own voice
- * reaches the car speakers through Android Auto's normal phone-audio routing. While Claude has the
- * conversation, the player shows as playing, so its pause button (and the steering-wheel play/pause
- * button) ends Claude; an "End Claude" button is always there too.
+ * It never plays audio. Its buttons follow Claude ([PlayerMode]): ▶ while Claude isn't running wakes
+ * it; ■ while Claude is being woken or is awake ends it. The steering-wheel play/pause button toggles
+ * the same way. Claude's own voice reaches the car through Android Auto's normal phone audio.
  *
  * Built on the framework MediaBrowserService/MediaSession (no player needed; androidx.media is
  * deprecated).
@@ -48,9 +47,9 @@ class ClaudeMediaService : MediaBrowserService() {
     private lateinit var session: MediaSession
     private lateinit var callers: TrustedCallers
     private val scope = MainScope()
-    private val settings by lazy { ClaudeAutoApp.from(this).settings }
     private val createdAt = SystemClock.elapsedRealtime()
     private var shown = WakeStatus(WakeState.IDLE)
+    private var lastKeyAt = 0L
     private val art: Bitmap by lazy {
         ContextCompat.getDrawable(this, R.drawable.ic_talk_art)!!.toBitmap(ART_SIZE, ART_SIZE)
     }
@@ -66,10 +65,8 @@ class ClaudeMediaService : MediaBrowserService() {
         show(WakeStatus(WakeState.IDLE))
         // Only this drive's results: never replay an old error when Android Auto reconnects.
         scope.launch { WakeReporter.status.filter { it.at >= createdAt }.collect(::show) }
-        // The play-button option changes which buttons the car shows, and so does Claude having the
-        // conversation (or not) any more.
-        scope.launch { settings.playButtonWakesFlow.drop(1).collect { show(shown) } }
-        scope.launch { ClaudeSession.active.drop(1).collect { show(shown) } }
+        // Claude waking up, or going quiet for good, changes the buttons.
+        scope.launch { ClaudeSession.phase.drop(1).collect { show(shown) } }
     }
 
     override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot? {
@@ -115,57 +112,64 @@ class ClaudeMediaService : MediaBrowserService() {
         MediaItem.FLAG_BROWSABLE,
     )
 
+    private fun mode() = PlayerMode.of(shown.state, ClaudeSession.phase.value)
+
     private val callback = object : MediaSession.Callback() {
+        // Choosing "Talk to Claude" always wakes Claude, also to talk again while it's awake.
         override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
-            if (mediaId == TALK_ID) wake()
+            if (mediaId == TALK_ID) wakeClaude()
         }
 
         // "Hey Google, play Claude Voice" lands here.
-        override fun onPlayFromSearch(query: String?, extras: Bundle?) = wake()
+        override fun onPlayFromSearch(query: String?, extras: Bundle?) = wakeClaude()
 
-        // Android Auto may send "play" on its own (resuming at the start of a drive, steering-wheel
-        // buttons), so the bare play button only wakes Claude if the user opted in.
+        // ▶ wakes Claude while it isn't running. Android Auto can also press play by itself when a
+        // drive starts ("Start music automatically"), so play is ignored in the first seconds after
+        // the phone connects to the car.
         override fun onPlay() {
-            // A second press of play/pause just after an end belongs to that end, not a new wake.
-            if (settings.playButtonWakes && !ClaudeEnder.endedRecently()) wake()
+            if (!mode().offersPlay) return
+            if (CarState.connectedWithin(AUTOPLAY_GRACE_MS)) {
+                Log.i(TAG, "Ignoring play right after the car connected (Android Auto's automatic play)")
+                return
+            }
+            wakeClaude()
         }
 
         override fun onPrepare() = Unit
         override fun onPrepareFromMediaId(mediaId: String?, extras: Bundle?) = Unit
         override fun onPrepareFromSearch(query: String?, extras: Bundle?) = Unit
-        // Android Auto can also pause or stop on its own (switching to another media app, the car
-        // turning off), so these only end Claude while Claude has the conversation.
-        override fun onPause() = pauseOrStop()
-        override fun onStop() = pauseOrStop()
 
-        // The steering-wheel button: end Claude on the first press. The default handling waits to see
-        // if a second press follows, and a double press would then do nothing at all. Presses just
-        // after an end are absorbed, so they don't count as "play" and wake Claude again.
+        // ■ ends Claude while it is being woken or is awake. Android Auto also pauses and stops the
+        // old app by itself when the driver switches to another media app, so ClaudeEnder doesn't
+        // take over the audio on this first try (see its fromCarPause).
+        override fun onPause() = endClaude()
+        override fun onStop() = endClaude()
+
+        // The steering-wheel buttons, handled here so a press acts at once: the default handling
+        // waits to see whether a second press follows. Presses close together count as one.
         override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
             val event = IntentCompat.getParcelableExtra(mediaButtonIntent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
-            val active = ClaudeSession.active.value
-            if (event != null && event.keyCode in END_KEYS && (active || ClaudeEnder.endedRecently())) {
-                if (active && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) pauseOrStop()
-                return true
+            if (event == null || event.keyCode !in HANDLED_KEYS) return super.onMediaButtonEvent(mediaButtonIntent)
+            if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return true
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastKeyAt < KEY_GUARD_MS) return true
+            lastKeyAt = now
+            val mode = mode()
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY -> if (mode.offersPlay) wakeClaude()
+                KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> endClaude()
+                // Play/pause: whichever the player offers now.
+                else -> if (mode.offersStop) endClaude() else if (mode.offersPlay) wakeClaude()
             }
-            return super.onMediaButtonEvent(mediaButtonIntent)
-        }
-
-        override fun onCustomAction(action: String, extras: Bundle?) {
-            if (action == ACTION_END && trustedCaller()) ClaudeEnder.end(this@ClaudeMediaService)
+            return true
         }
     }
 
-    private fun pauseOrStop() {
-        if (!ClaudeSession.active.value) {
-            // Leave an end's result showing; otherwise back to "Talk to Claude".
-            if (!ClaudeEnder.endedRecently()) show(WakeStatus(WakeState.IDLE))
-            return
-        }
-        if (trustedCaller()) ClaudeEnder.end(this, fromCarPause = true)
+    private fun endClaude() {
+        if (mode().offersStop && trustedCaller()) ClaudeEnder.end(this, fromCarPause = true)
     }
 
-    private fun wake() {
+    private fun wakeClaude() {
         if (trustedCaller()) ClaudeAssistant.wake(this)
     }
 
@@ -177,17 +181,20 @@ class ClaudeMediaService : MediaBrowserService() {
         }
     }
 
-    /** Mirrors the wake result on Android Auto's player screen. */
+    /** Mirrors Claude's state on Android Auto's player screen. */
     private fun show(reported: WakeStatus) {
         shown = reported
-        val claudeActive = ClaudeSession.active.value
-        // Once a message has settled, a conversation still going shows as "listening".
-        val status = if (claudeActive && reported.state == WakeState.IDLE) WakeStatus(WakeState.LISTENING) else reported
+        val mode = mode()
+        // The message follows the mode once earlier messages have settled.
+        val status = when {
+            mode == PlayerMode.AWAKE && reported.state in SETTLED_WHILE_ACTIVE -> WakeStatus(WakeState.LISTENING)
+            mode == PlayerMode.STARTING && reported.state == WakeState.IDLE -> WakeStatus(WakeState.SENT)
+            else -> reported
+        }
         val detail = when {
-            claudeActive && status.state.isHandedOff -> WakeMessages.detail(this, status) + " " + getString(R.string.media_pause_to_end)
-            status.state != WakeState.IDLE -> WakeMessages.detail(this, status)
-            settings.playButtonWakes -> getString(R.string.media_idle_play)
-            else -> getString(R.string.media_idle_choose)
+            mode.offersStop -> WakeMessages.detail(this, status) + " " + getString(R.string.media_stop_to_end)
+            status.state == WakeState.IDLE -> getString(R.string.media_idle_play)
+            else -> WakeMessages.detail(this, status)
         }
         session.setMetadata(
             MediaMetadata.Builder()
@@ -197,39 +204,27 @@ class ClaudeMediaService : MediaBrowserService() {
                 .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
                 .build()
         )
-        val state = PlaybackState.Builder()
-            .setActions(actions(claudeActive))
-            .addCustomAction(
-                PlaybackState.CustomAction.Builder(ACTION_END, getString(R.string.media_end), R.drawable.ic_end).build()
-            )
-        if (claudeActive) {
-            // Claude has the conversation: show a pause button, which ends it.
-            state.setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
-        } else if (status.state.isSetupProblem) {
+        // Android Auto's main button: play when play is offered and not playing; while "playing",
+        // pause if offered, else stop. Never offering pause makes it a stop button.
+        var actions = PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH
+        if (mode.offersPlay) actions = actions or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_PAUSE
+        if (mode.offersStop) actions = actions or PlaybackState.ACTION_STOP
+        val state = PlaybackState.Builder().setActions(actions)
+        when (mode) {
+            PlayerMode.READY -> state.setState(PlaybackState.STATE_PAUSED, 0, 0f)
+            PlayerMode.STARTING -> state.setState(PlaybackState.STATE_CONNECTING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f)
+            PlayerMode.AWAKE -> state.setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+            PlayerMode.ENDING -> state.setState(PlaybackState.STATE_BUFFERING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f)
             // Something to fix in setup: Android Auto shows the message and a button that opens setup.
-            // It settles back to normal after a few seconds, so the next tap simply tries again.
-            state.setState(PlaybackState.STATE_ERROR, 0, 0f)
+            // It settles back after a few seconds; play meanwhile tries again.
+            PlayerMode.SETUP_PROBLEM -> state.setState(PlaybackState.STATE_ERROR, 0, 0f)
                 .setErrorMessage(WakeMessages.detail(this, status))
                 .setExtras(Bundle().apply {
                     putString(KEY_ERROR_RESOLUTION_LABEL, getString(R.string.media_open_setup))
                     putParcelable(KEY_ERROR_RESOLUTION_INTENT, setupIntent())
                 })
-        } else {
-            // One-off problems (locked phone, Claude didn't start) are shown in the title/subtitle,
-            // not as a blocking error.
-            state.setState(PlaybackState.STATE_STOPPED, 0, 0f)
         }
         session.setPlaybackState(state.build())
-    }
-
-    /** Advertise the play button only when it does something. */
-    private fun actions(claudeActive: Boolean): Long {
-        var actions = PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH or
-            PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP
-        if (settings.playButtonWakes) actions = actions or PlaybackState.ACTION_PLAY
-        // The steering-wheel play/pause button pauses (ends Claude) while playing.
-        if (claudeActive) actions = actions or PlaybackState.ACTION_PLAY_PAUSE
-        return actions
     }
 
     private fun setupIntent(): PendingIntent = PendingIntent.getActivity(
@@ -248,14 +243,24 @@ class ClaudeMediaService : MediaBrowserService() {
         const val ROOT_FLAT_ID = "root_flat"
         const val FOLDER_ID = "claude"
         const val TALK_ID = "talk_to_claude"
-        const val ACTION_END = "ai.langguard.claudeauto.action.END"
-        val END_KEYS = setOf(
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-            KeyEvent.KEYCODE_HEADSETHOOK,
+        const val ART_SIZE = 256
+
+        /** Android Auto's automatic play at the start of a drive comes within this of connecting. */
+        const val AUTOPLAY_GRACE_MS = 5_000L
+
+        /** Steering-wheel presses closer together than this (a double press) count as one. */
+        const val KEY_GUARD_MS = 1_500L
+
+        val HANDLED_KEYS = setOf(
+            KeyEvent.KEYCODE_MEDIA_PLAY,
             KeyEvent.KEYCODE_MEDIA_PAUSE,
             KeyEvent.KEYCODE_MEDIA_STOP,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_HEADSETHOOK,
         )
-        const val ART_SIZE = 256
+
+        /** Messages that just mean "nothing new": while Claude is awake, show it as listening. */
+        val SETTLED_WHILE_ACTIVE = setOf(WakeState.IDLE, WakeState.WAKING, WakeState.SENT)
 
         // Keys shared with Android Auto (androidx.media.utils.MediaConstants values).
         const val KEY_ROOT_CHILDREN_SUPPORTED_FLAGS = "androidx.media.MediaBrowserCompat.Extras.KEY_ROOT_CHILDREN_SUPPORTED_FLAGS"

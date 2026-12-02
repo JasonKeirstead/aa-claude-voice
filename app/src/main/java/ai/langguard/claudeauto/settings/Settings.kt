@@ -3,9 +3,6 @@ package ai.langguard.claudeauto.settings
 import ai.langguard.claudeauto.assistant.WakeMethod
 import android.content.Context
 import androidx.core.content.edit
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -19,22 +16,6 @@ class Settings(context: Context) {
     var failedMethods: Set<WakeMethod>
         get() = prefs.getStringSet(KEY_FAILED, emptySet()).orEmpty().mapNotNull(::methodOrNull).toSet()
         set(value) = prefs.edit { putStringSet(KEY_FAILED, value.map { it.name }.toSet()) }
-
-    /**
-     * Whether the play button on Claude Voice's Android Auto player wakes Claude. Off by default:
-     * Android Auto and the steering wheel can send "play" on their own, e.g. when you start the car.
-     */
-    var playButtonWakes: Boolean
-        get() = _playButtonWakes.value
-        set(value) {
-            prefs.edit { putBoolean(KEY_PLAY_BUTTON, value) }
-            _playButtonWakes.value = value
-        }
-
-    private val _playButtonWakes = MutableStateFlow(prefs.getBoolean(KEY_PLAY_BUTTON, false))
-
-    /** Observable form of [playButtonWakes], so the car player can update its buttons right away. */
-    val playButtonWakesFlow: StateFlow<Boolean> = _playButtonWakes.asStateFlow()
 
     /** Pause music before waking Claude, since Claude's voice mode may not start while other audio plays. */
     var pauseMusicFirst: Boolean
@@ -72,7 +53,6 @@ class Settings(context: Context) {
         private const val KEY_RESUME_MUSIC = "resume_music_after_end"
         private const val KEY_WAKE_METHOD = "wake_method"
         private const val KEY_FAILED = "failed_methods"
-        private const val KEY_PLAY_BUTTON = "play_button_wakes"
         private const val KEY_PAUSE_MUSIC = "pause_music_first"
     }
 }

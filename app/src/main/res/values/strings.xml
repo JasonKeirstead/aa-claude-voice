@@ -47,10 +47,8 @@
     <string name="media_talk_title">Talk to Claude</string>
     <string name="media_talk_subtitle">Wakes Claude on your phone</string>
     <string name="media_open_setup">Open setup</string>
-    <string name="media_end">End Claude</string>
-    <string name="media_pause_to_end">Pause ends Claude.</string>
-    <string name="media_idle_play">Press play to wake Claude, your phone\'s assistant.</string>
-    <string name="media_idle_choose">Choose \"Talk to Claude\" to wake Claude, your phone\'s assistant.</string>
+    <string name="media_stop_to_end">Stop ends Claude.</string>
+    <string name="media_idle_play">Press play to talk to Claude, your phone\'s assistant.</string>
 
     <!-- Phone setup -->
     <string name="setup_intro">Adds Claude to Android Auto. Tapping it in the car wakes Claude, your phone\'s digital assistant, using the same system request as holding the power button where your phone allows it. Claude Voice never talks to Anthropic itself: the Claude app does all of that.</string>
@@ -96,7 +94,7 @@
     <string name="method_dismiss">OK</string>
 
     <string name="end_title">Ending Claude</string>
-    <string name="end_intro">Claude keeps listening until it\'s stopped. In the car, tap End on the Claude screen, or press pause on the Claude Voice player (the steering-wheel button too, while Claude Voice is the car\'s media app). Claude Voice then closes Claude\'s assistant session and takes over the audio, which tells Claude to stop, and checks that Claude\'s microphone closed. The car\'s first pause doesn\'t take over the audio, because Android Auto also pauses when you switch music apps; if Claude is still listening, the next pause does.</string>
+    <string name="end_intro">Claude keeps listening until it\'s stopped. In the car, tap End on the Claude screen, or press stop on the Claude Voice player (or the steering-wheel play/pause button, while Claude Voice is the car\'s media app). Claude Voice then closes Claude\'s assistant session and takes over the audio, which tells Claude to stop, and checks that Claude\'s microphone closed. The player\'s first stop doesn\'t take over the audio, because Android Auto also sends it when you switch music apps; if Claude is still listening, the next stop does.</string>
     <string name="end_auto_title">End automatically when it goes quiet</string>
     <string name="end_auto_detail">Counts from when Claude last spoke or started listening. Claude Voice can\'t hear you, so if you talk (or Claude thinks silently) for longer than this, Claude is ended mid-question: pick a longer time then. If Claude keeps its audio playing even in silence, this never triggers.</string>
     <string name="end_auto_off">Off</string>
@@ -113,11 +111,10 @@
 
     <string name="options_title">Options</string>
     <string name="option_pause_music">Pause music before waking Claude</string>
-    <string name="option_play_button">Play button in the car also wakes Claude (Android Auto may press play by itself when you start the car)</string>
 
     <string name="aa_title">In Android Auto</string>
     <string name="aa_step_1">1. Turn on Android Auto developer mode: in Android Auto\'s settings, tap \"Version and permission info\" 10 times. Then in the ⋮ menu → Developer settings, turn on \"Unknown sources\".</string>
-    <string name="aa_step_2">2. In the car, open the app launcher and tap Claude Voice (it\'s listed with the media apps), then \"Talk to Claude\".</string>
+    <string name="aa_step_2">2. In the car, open the app launcher and tap Claude Voice, then press play (or choose \"Talk to Claude\"). While Claude is awake the button turns into stop, which ends Claude.</string>
     <string name="aa_step_3">3. Untested: if Google\'s voice still works in your car, \"Hey Google, play Claude Voice\" may also wake Claude. With Claude as your phone\'s assistant, it may not.</string>
     <string name="aa_step_4">4. Claude\'s voice comes through the car the same way other phone audio does. If it plays from the phone instead, that\'s decided by the Claude app, not by Claude Voice.</string>
     <plurals name="method_test">

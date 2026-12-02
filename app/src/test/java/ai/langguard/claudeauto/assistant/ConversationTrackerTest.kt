@@ -33,11 +33,13 @@ class ConversationTrackerTest {
     fun aNewListeningTurnRestartsTheQuietTime() {
         val tracker = ConversationTracker(start, autoEndMs = 30_000)
         tracker.update(start + 1_000, recording = true, playing = false)
-        // Claude closes its microphone to think, then listens again for the next turn.
-        tracker.update(start + 20_000, recording = false, playing = false)
-        assertEquals(Event.NONE, tracker.update(start + 25_000, recording = true, playing = false))
-        assertEquals(Event.NONE, tracker.update(start + 54_000, recording = true, playing = false))
-        assertEquals(Event.AUTO_END, tracker.update(start + 55_000, recording = true, playing = false))
+        // Claude closes its microphone briefly to think, then listens again for the next turn.
+        val thinking = start + 1_000 + ConversationTracker.OVER_AFTER_MS / 2
+        assertEquals(Event.NONE, tracker.update(thinking, recording = false, playing = false))
+        val nextTurn = thinking + 2_000
+        assertEquals(Event.NONE, tracker.update(nextTurn, recording = true, playing = false))
+        assertEquals(Event.NONE, tracker.update(nextTurn + 29_000, recording = true, playing = false))
+        assertEquals(Event.AUTO_END, tracker.update(nextTurn + 30_000, recording = true, playing = false))
     }
 
     @Test
@@ -58,8 +60,9 @@ class ConversationTrackerTest {
     fun silenceWithNoMicrophoneMeansTheConversationIsOver() {
         val tracker = ConversationTracker(start, autoEndMs = 0)
         assertEquals(Event.NONE, tracker.update(start + 5_000, recording = true, playing = false))
-        assertEquals(Event.NONE, tracker.update(start + 34_000, recording = false, playing = false))
-        assertEquals(Event.OVER, tracker.update(start + 35_000, recording = false, playing = false))
+        val lastHeard = start + 5_000
+        assertEquals(Event.NONE, tracker.update(lastHeard + ConversationTracker.OVER_AFTER_MS - 1, recording = false, playing = false))
+        assertEquals(Event.OVER, tracker.update(lastHeard + ConversationTracker.OVER_AFTER_MS, recording = false, playing = false))
         assertFalse(tracker.active)
     }
 
