@@ -6,6 +6,9 @@ Android Auto's voice button and "Hey Google" always go to Google's assistant, so
 
 **Claude Voice never talks to Anthropic.** It has no API key, no login, and doesn't even request internet access. The official Claude app does all the talking, with your account, your subscription and everything Claude knows about you. Claude Voice only asks Android to start it.
 
+> [!IMPORTANT]
+> **Keep your phone unlocked in the car.** Claude Voice only works reliably when your phone is unlocked. Add your car as a **trusted device** (Android's *Extend Unlock*, formerly *Smart Lock*) so the phone stays unlocked while it's connected to the car. See [Install, step 3](#3-keep-your-phone-unlocked-in-the-car).
+
 ## What you get in the car
 
 | Entry | Where it shows up | Install |
@@ -46,7 +49,7 @@ On Samsung phones, if *Install unknown apps* is greyed out, turn off **Settings 
 
 **From a computer with adb**
 
-This also skips the "restricted settings" step in 3.
+This also skips the "restricted settings" step in 4.
 
 1. On the phone, turn on Developer options: **Settings → About phone → Build number**, tap it 7 times (Samsung: **About phone → Software information → Build number**). Then turn on **Settings → System → Developer options → USB debugging**.
 2. Connect the phone by USB and tap **Allow** on *"Allow USB debugging?"*.
@@ -57,9 +60,32 @@ This also skips the "restricted settings" step in 3.
 
 **Updating, or "App not installed"**
 
-*"App not installed as package conflicts with an existing package"* (adb: `INSTALL_FAILED_UPDATE_INCOMPATIBLE`) means the copy already on the phone was signed with a different key: 0.2.0, a build from another computer, or a Google Play install. Uninstall Claude Voice (or run `adb uninstall ai.langguard.claudeauto`) and install again. You'll need to redo the permissions in step 3.
+*"App not installed as package conflicts with an existing package"* (adb: `INSTALL_FAILED_UPDATE_INCOMPATIBLE`) means the copy already on the phone was signed with a different key: 0.2.0, a build from another computer, or a Google Play install. Uninstall Claude Voice (or run `adb uninstall ai.langguard.claudeauto`) and install again. You'll need to redo the permissions in step 4.
 
-### 3. Set it up on the phone
+### 3. Keep your phone unlocked in the car
+
+**This matters more than any other setting.** On a phone locked with a PIN, pattern or fingerprint, Claude Voice can't reliably start Claude:
+- Android won't let Claude Voice bring up the PIN pad for you.
+- Claude's assistant can't fully run over the lock screen.
+
+The car then says *"Unlock your phone"*. The fix is to make your car a **trusted device**, so the phone stays unlocked while it's connected to the car:
+
+1. Pair the phone with the car's Bluetooth. Most phones do this when you first set up Android Auto.
+2. Add the car as a trusted device:
+   - **Pixel and most Android 14+ phones:** Settings → Security & privacy → More security & privacy → **Extend Unlock** (enter your PIN) → **Trusted devices** → **Add trusted device**, then choose your car.
+   - **Samsung:** Settings → Lock screen and AOD → **Extend Unlock** → **Trusted devices** → **Add trusted device**, then choose your car.
+   - **Android 13 and older:** it's called **Smart Lock** (Settings → Security, sometimes under *Advanced settings*).
+   - Can't find it? Search Settings for "Extend Unlock" or "Smart Lock".
+
+How it behaves:
+- **It keeps an unlocked phone unlocked; it doesn't unlock a locked one.** When you get in, let the phone connect to the car, then unlock it once. Fingerprint or face is fine. After that it stays unlocked while it's connected.
+- **It lasts up to about 4 hours at a time.** You'll also have to unlock again after the phone restarts, after the Bluetooth connection drops, or if you haven't entered your PIN for 72 hours.
+- **An open padlock on the lock screen** means the phone is being kept unlocked.
+- **It needs the car's Bluetooth to be connected**, not the USB cable, so keep Bluetooth on with wired Android Auto too.
+
+Anyone who has your phone near your car can open it. To lock it on purpose, choose **Lockdown** from the phone's power menu.
+
+### 4. Set it up on the phone
 
 Open **Claude Voice** and go down the checklist:
 
@@ -70,14 +96,14 @@ Open **Claude Voice** and go down the checklist:
   1. Tap the switch anyway. Android shows *"App was denied access"* (or *"Restricted setting"*). Tap **OK**. The next step's option only appears after you've seen this once.
   2. Open **App info** (the button on the setup screen, or long-press the Claude Voice icon → **App info**), tap **⋮** (top right) → **Allow restricted settings**, and confirm with your PIN or fingerprint. Some Samsung phones show **Allow restricted settings** directly on the App info screen.
   3. Go back and turn on **Display over other apps**.
-- **Phone stays unlocked in the car**: set up **Extend Unlock** (Smart Lock) with your car's Bluetooth as a trusted device, so the lock screen can be dismissed without a PIN while you drive.
+- **Phone stays unlocked in the car**: make your car a trusted device, as in [step 3](#3-keep-your-phone-unlocked-in-the-car). This row is a reminder: Android doesn't let apps check it.
 
 Then try the two tests on the same screen:
 
 - **How to wake Claude**: tap **Test: wake Claude in 10 seconds**, then lock the screen or go to the home screen. That copies the car, where Claude Voice is in the background when you tap. Answer **Did Claude start listening?**: "Yes, keep this" remembers the method, and "No, skip it" makes automatic mode skip it next time.
 - **Ending Claude**: tap **Test: end Claude in 20 seconds**, go to the home screen, hold the power button to start Claude, and leave Claude's screen alone until the countdown ends. The result says whether Claude's microphone closed. Pick the auto-end time here too (it only acts in the car).
 
-### 4. Turn on Android Auto's developer mode and "Unknown sources"
+### 5. Turn on Android Auto's developer mode and "Unknown sources"
 
 Android Auto only shows media apps installed from Google Play unless you allow unknown sources. You only do this once.
 
@@ -88,7 +114,7 @@ Android Auto only shows media apps installed from Google Play unless you allow u
 
 "Unknown sources" covers the media tile. It doesn't cover the car-screen version, which Android Auto only loads from Google Play (see [the car-screen version](#optional-the-car-screen-version-google-play)).
 
-### 5. Find it in the car
+### 6. Find it in the car
 
 1. Disconnect from the car and reconnect: unplug the cable, or for wireless Android Auto, exit Android Auto and connect again.
 2. Open the app launcher on the car's screen. **Claude Voice** is listed with the other apps.
@@ -116,7 +142,7 @@ Google re-signs Play installs, so uninstall the sideloaded copy first. Internal 
 Developers can run Android Auto in a window on a computer with Google's [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu). It shows the car-screen version too, even when sideloaded.
 
 1. Install **Android Auto Desktop Head Unit Emulator** in Android Studio's SDK Manager (**SDK Tools** tab), or run `sdkmanager "extras;google;auto"`.
-2. On the phone: turn on Android Auto's developer mode and **Unknown sources** (step 4), then **⋮ → Start head unit server**.
+2. On the phone: turn on Android Auto's developer mode and **Unknown sources** (step 5), then **⋮ → Start head unit server**.
 3. Connect the phone by USB, keep it unlocked, and run:
    ```bash
    adb forward tcp:5277 tcp:5277
@@ -202,6 +228,7 @@ The steering-wheel play/pause button works while Claude Voice is the car's media
 ## Limitations
 
 - **Gemini in the car:** Google says [Gemini in Android Auto needs Gemini set as your phone's digital assistant](https://support.google.com/gemini/answer/16735982). With Claude as your assistant, "Hey Google", the steering-wheel voice button and voice replies to messages may stop working in the car. You can switch back under Settings → Apps → Default apps.
+- **A locked phone:** if the phone isn't kept unlocked (see [step 3](#3-keep-your-phone-unlocked-in-the-car)) and is locked with a PIN, pattern or fingerprint, Claude can only start where it can show over the lock screen, if at all. The car then says *"Unlock your phone"*, and you have to unlock it when you're parked.
 - **Not tested on real hardware yet.** Which wake method Claude responds to, how it behaves on a locked phone, and how Android Auto treats the media tile are only known once you try it.
 - **"Power-button assist" uses a system call** (reached by reflection) that some phones may block. The other methods are standard Android calls.
 - **Whether Claude stops on End is up to Claude, and untested.** Closing the assistant session relies on Android not checking which app started it (`VoiceInteractionManagerServiceImpl.finishLocked` skips that check), which Google could change. Whether Claude's voice mode stops when it loses audio focus or goes to the background isn't documented. Claude Voice checks the microphone afterwards and says so in the car if Claude is still listening.
