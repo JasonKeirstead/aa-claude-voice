@@ -31,7 +31,9 @@
     <string name="wake_end_failed_detail">Try ending it again, or close Claude on your phone when you\'re parked.</string>
     <string name="wake_end_needs_permission_detail">Ending Claude needs Claude Voice setup. Finish it on your phone when you\'re parked.</string>
     <string name="wake_end_asked_title">Asked Claude to stop</string>
-    <string name="wake_end_asked_detail">If Claude keeps talking, tap End again when it finishes.</string>
+    <string name="wake_end_asked_detail">If Claude keeps talking, end it again when it finishes.</string>
+    <string name="wake_cancelled_title">Cancelled</string>
+    <string name="wake_cancelled_detail">Claude wasn\'t started.</string>
     <string name="wake_not_running_title">Claude isn\'t running</string>
     <string name="wake_not_running_detail">Nothing to end. Tap Talk to Claude to start.</string>
 
@@ -49,6 +51,7 @@
     <string name="media_open_setup">Open setup</string>
     <string name="media_stop_to_end">Stop ends Claude.</string>
     <string name="media_idle_play">Press play to talk to Claude, your phone\'s assistant.</string>
+    <string name="media_play_again">Press play again to talk to Claude.</string>
 
     <!-- Phone setup -->
     <string name="setup_intro">Adds Claude to Android Auto. Tapping it in the car wakes Claude, your phone\'s digital assistant, using the same system request as holding the power button where your phone allows it. Claude Voice never talks to Anthropic itself: the Claude app does all of that.</string>

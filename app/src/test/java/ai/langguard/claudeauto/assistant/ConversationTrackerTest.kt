@@ -49,11 +49,29 @@ class ConversationTrackerTest {
     }
 
     @Test
-    fun soundKeepsItGoingEvenWhenNothingIsRecording() {
+    fun onceClaudeHasListenedSoundKeepsItGoingWithTheMicrophoneOff() {
         val tracker = ConversationTracker(start, autoEndMs = 30_000)
+        assertEquals(Event.NONE, tracker.update(start + 2_000, recording = true, playing = false))
+        // Claude speaks a long answer with its microphone off: never auto-ended, never over.
         assertEquals(Event.NONE, tracker.update(start + 60_000, recording = false, playing = true))
-        // Claude with its microphone off while it speaks must never be auto-ended.
         assertEquals(Event.NONE, tracker.update(start + 70_000, recording = false, playing = false))
+    }
+
+    @Test
+    fun soundAloneDoesntKeepAWakeThatNeverListenedGoing() {
+        // A podcast resuming (or a wake that never reached Claude): no microphone, only sound.
+        val tracker = ConversationTracker(start, autoEndMs = 30_000)
+        assertEquals(Event.NONE, tracker.update(start + ConversationTracker.START_GRACE_MS - 1, recording = false, playing = true))
+        assertEquals(Event.OVER, tracker.update(start + ConversationTracker.START_GRACE_MS, recording = false, playing = true))
+    }
+
+    @Test
+    fun claudeGetsTheStartGraceToOpenItsMicrophone() {
+        val tracker = ConversationTracker(start, autoEndMs = 0)
+        // Longer than the quiet time that applies once Claude has listened.
+        assertEquals(Event.NONE, tracker.update(start + ConversationTracker.OVER_AFTER_MS + 5_000, recording = false, playing = false))
+        assertEquals(Event.NONE, tracker.update(start + ConversationTracker.START_GRACE_MS - 1_000, recording = true, playing = false))
+        assertTrue(tracker.active)
     }
 
     @Test
@@ -91,8 +109,8 @@ class ConversationTrackerTest {
     @Test
     fun aConversationThatStaysOverIsLetGo() {
         val tracker = ConversationTracker(start, autoEndMs = 0)
-        assertEquals(Event.OVER, tracker.update(start + ConversationTracker.OVER_AFTER_MS, recording = false, playing = false))
-        val overAt = start + ConversationTracker.OVER_AFTER_MS
+        assertEquals(Event.OVER, tracker.update(start + ConversationTracker.START_GRACE_MS, recording = false, playing = false))
+        val overAt = start + ConversationTracker.START_GRACE_MS
         assertEquals(Event.NONE, tracker.update(overAt + ConversationTracker.DORMANT_MS - 1, recording = false, playing = false))
         assertEquals(Event.GONE, tracker.update(overAt + ConversationTracker.DORMANT_MS, recording = false, playing = false))
     }

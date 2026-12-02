@@ -25,6 +25,7 @@ object WakeMessages {
             WakeState.END_FAILED, WakeState.END_NEEDS_PERMISSION -> R.string.wake_end_failed_title
             WakeState.NOT_RUNNING -> R.string.wake_not_running_title
             WakeState.END_ASKED -> R.string.wake_end_asked_title
+            WakeState.CANCELLED -> R.string.wake_cancelled_title
         }
     )
 
@@ -46,6 +47,7 @@ object WakeMessages {
             WakeState.END_NEEDS_PERMISSION -> R.string.wake_end_needs_permission_detail
             WakeState.NOT_RUNNING -> R.string.wake_not_running_detail
             WakeState.END_ASKED -> R.string.wake_end_asked_detail
+            WakeState.CANCELLED -> R.string.wake_cancelled_detail
         }
     )
 }

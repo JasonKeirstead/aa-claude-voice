@@ -18,11 +18,11 @@ The player's button follows Claude:
 | Claude is… | The player shows | Pressing it |
 |---|---|---|
 | not running | ▶ play | wakes Claude |
-| being woken, microphone not on yet | ■ stop, with a spinner | cancels the wake |
+| being woken, microphone not on yet | ■ stop, with a spinner | cancels the wake, or ends Claude if it was already handed the conversation |
 | awake (listening or speaking) | ■ stop | ends Claude |
 | being ended | a spinner, no button | – |
 
-Android Auto can press play by itself when a drive starts (its *Start music automatically* setting), so a play in the first 5 seconds after the phone connects to the car is ignored. Steering-wheel presses less than 1.5 seconds apart count as one, so a double press can't wake Claude and end it again.
+Android Auto (its *Start music automatically* setting) or the car can press play by itself when a drive starts. So the first ▶ (or steering-wheel play) in the first 5 seconds after the phone connects to the car is set aside, once, and the player says *"Press play again to talk to Claude"*; the next press always works. If Claude Voice wasn't running when you opened it in the car, that window starts when it opens. Choosing **Talk to Claude** from the list is never set aside. Steering-wheel presses less than 1.5 seconds apart count as one, so a double press can't wake Claude and end it again.
 
 "Hey Google, play Claude Voice" might also work while Google's voice still works in your car, but see the Gemini caveat under Limitations. It's untested.
 
@@ -32,13 +32,13 @@ You need an Android phone (Android 10 or later) with the [Claude app](https://pl
 
 ### 1. Get the APK
 
-Download `claude-voice-0.3.0.apk` from the [latest release](https://github.com/JasonKeirstead/aa-claude-voice/releases/latest), or build it yourself (see [Build](#build)).
+Download `claude-voice-0.3.1.apk` from the [latest release](https://github.com/JasonKeirstead/aa-claude-voice/releases/latest), or build it yourself (see [Build](#build)).
 
 ### 2. Install it on your phone
 
 **On the phone (simplest)**
 
-1. Open the release page in the phone's browser and tap `claude-voice-0.3.0.apk` to download it. Open it from the download notification or from **Files → Downloads**.
+1. Open the release page in the phone's browser and tap `claude-voice-0.3.1.apk` to download it. Open it from the download notification or from **Files → Downloads**.
 2. If Android says *"For your security, your phone currently isn't allowed to install unknown apps from this source"*, tap **Settings**, turn on **Allow from this source**, go back and tap **Install**.
 3. Google Play Protect may say *"App scan recommended"* or *"Send app for security check"*, because it hasn't seen this app before. Choose **Scan app** (or **Send this time**), then install.
 
@@ -52,7 +52,7 @@ This also skips the "restricted settings" step in 3.
 2. Connect the phone by USB and tap **Allow** on *"Allow USB debugging?"*.
 3. Install [Android platform tools](https://developer.android.com/tools/releases/platform-tools) on the computer and run:
    ```bash
-   adb install -r claude-voice-0.3.0.apk
+   adb install -r claude-voice-0.3.1.apk
    ```
 
 **Updating, or "App not installed"**
@@ -158,7 +158,7 @@ phone-audio routing.
 
 Anthropic doesn't document how other apps can start Claude's voice, so the setup screen shows which of these your phone and Claude version support, lets you test them, and remembers the one that works. Opening the full Claude app is never automatic. It's only available as the car screen's parked-only **Open Claude** button.
 
-After the hand-off, Claude Voice follows the conversation using what Android shows every app: which microphone recordings are running (anonymized, but each has an audio session id) and whether anything is playing. A recording that wasn't there before the hand-off means Claude is listening. Twelve seconds with nothing recording or playing means the conversation is probably over, so the player goes back to ▶. Claude Voice keeps watching for 3 more minutes in case Claude was only thinking quietly, and picks the conversation up again if Claude starts listening.
+After the hand-off, Claude Voice follows the conversation using what Android shows every app: which microphone recordings are running (anonymized, but each has an audio session id) and whether anything is playing. A recording that wasn't there before the hand-off means Claude is listening. After a wake, Claude gets 30 seconds to turn its microphone on, or the wake is taken to have failed. Once Claude has listened, 20 seconds with nothing recording or playing means the conversation is probably over, so the player goes back to ▶. Claude Voice keeps watching for 3 more minutes in case Claude was only thinking quietly, and picks the conversation up again if Claude starts listening.
 
 ## How End stops Claude
 

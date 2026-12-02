@@ -43,6 +43,9 @@ class ConversationTracker(private val startedAt: Long, private val autoEndMs: Lo
     private var overAt = 0L
     private var wasRecording = false
 
+    /** Claude's microphone has been on at least once in this conversation. */
+    private var heardRecording = false
+
     fun update(now: Long, recording: Boolean, playing: Boolean): Event {
         // Claude starting to listen begins a turn: the quiet time counts from there.
         val startedListening = recording && !wasRecording
@@ -52,6 +55,7 @@ class ConversationTracker(private val startedAt: Long, private val autoEndMs: Lo
             return when {
                 recording -> {
                     active = true
+                    heardRecording = true
                     lastActivityAt = now
                     lastSoundAt = now
                     Event.RESUMED
@@ -60,10 +64,18 @@ class ConversationTracker(private val startedAt: Long, private val autoEndMs: Lo
                 else -> Event.NONE
             }
         }
+        if (recording) heardRecording = true
         if (recording || playing) lastActivityAt = now
         if (playing || startedListening) lastSoundAt = now
+        // Until Claude's microphone has come on, sound doesn't count: it may be the driver's podcast
+        // resuming, not Claude, and Claude only gets so long to start listening.
+        val over = if (heardRecording) {
+            !recording && !playing && now - lastActivityAt >= OVER_AFTER_MS
+        } else {
+            now - startedAt >= START_GRACE_MS
+        }
         return when {
-            !recording && !playing && now - lastActivityAt >= OVER_AFTER_MS -> {
+            over -> {
                 active = false
                 overAt = now
                 Event.OVER
@@ -75,11 +87,15 @@ class ConversationTracker(private val startedAt: Long, private val autoEndMs: Lo
 
     companion object {
         /**
-         * Long enough for Claude to start up and for short gaps while it thinks with the microphone
-         * off, short enough that the car's player soon offers play again once Claude is gone. A
-         * longer quiet think is caught by [DORMANT_MS]: the conversation resumes when Claude listens.
+         * After Claude has listened: nothing recording or playing this long means it's gone. Long
+         * enough for gaps while it thinks with the microphone off, short enough that the car's player
+         * offers play again soon. A longer quiet think is caught by [DORMANT_MS]: the conversation
+         * resumes when Claude listens again.
          */
-        const val OVER_AFTER_MS = 12_000L
+        const val OVER_AFTER_MS = 20_000L
+
+        /** After the hand-off, Claude's microphone must come on within this, or it didn't start. */
+        const val START_GRACE_MS = 30_000L
 
         /** After it seems over, keep watching this long in case Claude was only thinking quietly. */
         const val DORMANT_MS = 3 * 60_000L

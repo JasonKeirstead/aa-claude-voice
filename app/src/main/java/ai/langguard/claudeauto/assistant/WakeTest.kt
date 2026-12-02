@@ -98,7 +98,7 @@ object WakeTest {
 
     private fun isEndResult(state: WakeState) =
         state == WakeState.ENDED || state == WakeState.AUTO_ENDED || state == WakeState.NOT_RUNNING ||
-            state == WakeState.END_ASKED || state.isProblem
+            state == WakeState.END_ASKED || state == WakeState.CANCELLED || state.isProblem
 
     /** The user answered (or dismissed) the result. */
     fun answered() {

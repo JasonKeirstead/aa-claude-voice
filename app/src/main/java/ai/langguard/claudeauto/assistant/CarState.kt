@@ -17,14 +17,25 @@ object CarState {
     @Volatile
     private var connectedAt = 0L
 
-    /** The phone connected to the car less than [ms] ago (a drive is just starting). */
+    /**
+     * Counts car connections as this process sees them. A process started while the phone is
+     * already connected counts that as a new connection too: it can't tell when the car connected.
+     */
+    @Volatile
+    var connection = 0
+        private set
+
+    /** The phone connected to the car (or this process first saw it connected) less than [ms] ago. */
     fun connectedWithin(ms: Long): Boolean = connected && SystemClock.elapsedRealtime() - connectedAt < ms
 
     /** Call once, on the main thread (Application.onCreate). */
     fun watch(context: Context) {
         CarConnection(context.applicationContext).type.observeForever { type ->
             val now = type != CarConnection.CONNECTION_TYPE_NOT_CONNECTED
-            if (now && !connected) connectedAt = SystemClock.elapsedRealtime()
+            if (now && !connected) {
+                connectedAt = SystemClock.elapsedRealtime()
+                connection++
+            }
             connected = now
         }
     }

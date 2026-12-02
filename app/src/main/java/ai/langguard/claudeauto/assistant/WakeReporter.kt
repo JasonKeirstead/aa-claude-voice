@@ -57,7 +57,10 @@ enum class WakeState {
      * No conversation was known, but something voice-like was playing (Claude speaking with its
      * microphone off, or a podcast): the assistant session was closed, and the sound goes on.
      */
-    END_ASKED;
+    END_ASKED,
+
+    /** Stopped before Claude was handed the conversation: the wake was called off. */
+    CANCELLED;
 
     /** Something the driver has to fix in setup on the phone (as opposed to a one-off failure). */
     val isSetupProblem: Boolean
@@ -117,7 +120,8 @@ object WakeReporter {
             status.state == WakeState.WAKING || status.state == WakeState.ENDING -> 20_000L
             status.state.isProblem -> 15_000L
             status.state == WakeState.ENDED || status.state == WakeState.AUTO_ENDED ||
-                status.state == WakeState.NOT_RUNNING || status.state == WakeState.END_ASKED -> 10_000L
+                status.state == WakeState.NOT_RUNNING || status.state == WakeState.END_ASKED ||
+                status.state == WakeState.CANCELLED -> 10_000L
             // ClaudeSession reports when the conversation is over; this only rescues a lost update.
             else -> ConversationTracker.MAX_MS + 60_000L
         }

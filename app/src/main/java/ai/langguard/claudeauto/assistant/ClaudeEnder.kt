@@ -96,6 +96,17 @@ object ClaudeEnder {
 
         val app = context.applicationContext
         val settings = ClaudeAutoApp.from(app).settings
+        if (ClaudeSession.phase.value == ClaudeSession.Phase.IDLE && WakeReporter.status.value.state == WakeState.WAKING) {
+            // Stopped while the wake was still on its way: Claude wasn't handed anything, so calling
+            // the wake off is the whole end. (Ending properly would take any live recording, perhaps
+            // another app's, for Claude.) Bring back music the wake paused, by the same rule.
+            WakeReporter.report(WakeState.CANCELLED)
+            val pausedForWake = ClaudeAssistant.takePausedMusic()
+            if (pausedForWake && (settings.resumeMusicAfterEnd || !settings.pauseMusicFirst) && !ClaudeSession.mediaPlaying(app)) {
+                sendMediaKey(app, KeyEvent.KEYCODE_MEDIA_PLAY)
+            }
+            return
+        }
         val live = ClaudeAssistant.liveRecordings(app)
         val baseline = ClaudeSession.baseline
         // Not following a conversation (Claude was started some other way, or following ended):
